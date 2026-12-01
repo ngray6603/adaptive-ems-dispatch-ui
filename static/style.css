@@ -1,0 +1,268 @@
+:root {
+  --font-scale: 1;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-alt: #eef2f6;
+  --text: #16202a;
+  --muted: #4b5d70;
+  --border: #cfd8e3;
+  --accent: #0f5c99;
+  --accent-text: #ffffff;
+  --badge-bg: #dce8f5;
+  --badge-text: #0d3b66;
+  --hint-bg: #fff6db;
+  --hint-border: #d99b00;
+}
+
+body.theme-tactical_dark {
+  --bg: #0e1318;
+  --surface: #161d24;
+  --surface-alt: #1f2933;
+  --text: #eef3f8;
+  --muted: #a6b5c5;
+  --border: #2e3b48;
+  --accent: #3b9eff;
+  --accent-text: #08121c;
+  --badge-bg: #223447;
+  --badge-text: #a9d4ff;
+  --hint-bg: #2c240d;
+  --hint-border: #e0a82e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: calc(15px * var(--font-scale));
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 1.5rem 0;
+  padding: 0.85rem 1rem;
+  background-color: var(--surface-alt);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+}
+
+.pill {
+  margin-left: auto;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.badge {
+  background-color: var(--badge-bg);
+  color: var(--badge-text);
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.25rem;
+  padding: 1rem 1.5rem 2rem;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.incidents-panel h2,
+.log-panel h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.incident-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.inc-id {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: bold;
+}
+
+.card h3 {
+  margin: 0.15rem 0 0.2rem;
+  font-size: 1.1rem;
+}
+
+.location,
+.rec,
+.secondary-note {
+  margin: 0.35rem 0;
+}
+
+.secondary-note {
+  color: var(--muted);
+}
+
+.clinical-hint {
+  display: none;
+  margin: 0.45rem 0;
+  padding: 0.5rem 0.65rem;
+  background-color: var(--hint-bg);
+  border-left: 3px solid var(--hint-border);
+  border-radius: 4px;
+}
+
+body.mode-guided_expanded .clinical-hint {
+  display: block;
+}
+
+body.mode-high_stress_compact .secondary-note {
+  display: none;
+}
+
+body.mode-high_stress_compact .card {
+  padding: 0.75rem 0.9rem;
+}
+
+.acuity {
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.acuity-critical,
+.acuity-mci {
+  background-color: #fde2e1;
+  color: #8e1b1b;
+}
+
+.acuity-low {
+  background-color: #e3f4e8;
+  color: #1b5e2d;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.action-btn,
+.secondary-btn {
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.8rem;
+  font-weight: bold;
+}
+
+.action-btn {
+  background-color: var(--accent);
+  color: var(--accent-text);
+}
+
+body.mode-high_stress_compact .action-btn {
+  padding: 0.72rem 1rem;
+  font-size: 1.05rem;
+}
+
+.secondary-btn {
+  background-color: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.log-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  align-self: start;
+}
+
+.log-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.log-list li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.log-list li:last-child {
+  border-bottom: none;
+}
+
+.log-list li.empty {
+  color: var(--muted);
+}

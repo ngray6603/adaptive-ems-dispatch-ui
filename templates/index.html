@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Adaptive Emergency Dispatch Console</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body
+  class="mode-{{ adaptation.mode }} theme-{{ adaptation.theme }}"
+  style="--font-scale: {{ adaptation.font_scale }};"
+>
+  <header class="topbar">
+    <div>
+      <h1>AI-Adaptive Emergency Dispatch Console</h1>
+      <p class="subtitle">Local Runtime UI Adaptation Prototype for EMS Dispatch &amp; Triage</p>
+    </div>
+    <div class="controls">
+      <button id="reset-btn" type="button" class="secondary-btn">Reset Telemetry</button>
+    </div>
+  </header>
+
+  <section id="rationale-banner" class="banner" aria-live="polite">
+    <strong>Adaptation Status:</strong>
+    <span id="rationale-text">{{ adaptation.rationale }}</span>
+    <span id="metrics-pill" class="pill">
+      Mode: {{ adaptation.mode }} | CLI: {{ adaptation.cognitive_load_index }} | Mismatch: {{ (adaptation.mismatch_rate * 100) | round(0) }}%
+    </span>
+  </section>
+
+  <section class="quick-bar">
+    <span>Ranked Quick Actions:</span>
+    <div id="ranked-badges" class="badges">
+      {% for action in adaptation.ranked_actions %}
+        <span class="badge">{{ loop.index }}. {{ action }}</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <main class="grid">
+    <section class="incidents-panel">
+      <h2>Active Simulated Incidents</h2>
+      <div class="incident-list">
+        {% for inc in incidents %}
+          {% set suggested_list = inc.recommended_actions if inc.recommended_actions is defined else ([inc.recommended_action] if inc.recommended_action is defined else []) %}
+          <article class="card" data-incident-id="{{ inc.id }}">
+            <div class="card-header">
+              <div>
+                <span class="inc-id">{{ inc.id }}</span>
+                <h3>{{ inc.title }}</h3>
+                <p class="location">{{ inc.location }}</p>
+              </div>
+              <span class="acuity acuity-{{ inc.acuity | lower }}">{{ inc.acuity }}</span>
+            </div>
+
+            <p class="rec"><strong>Suggested:</strong> {{ suggested_list | join(" + ") }}</p>
+            <p class="clinical-hint"><strong>Clinical Guidance:</strong> {{ inc.clinical_hint }}</p>
+            <p class="secondary-note"><strong>Dispatch Notes:</strong> {{ inc.notes }}</p>
+
+            <div class="action-row">
+              {% for action in actions %}
+                <button
+                  type="button"
+                  class="unit-toggle"
+                  data-incident-id="{{ inc.id }}"
+                  data-action="{{ action }}"
+                  aria-pressed="false"
+                >
+                  {{ action }}
+                </button>
+              {% endfor %}
+              <button
+                type="button"
+                class="commit-btn"
+                data-incident-id="{{ inc.id }}"
+              >
+                Dispatch Selected
+              </button>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <aside class="log-panel">
+      <h2>Recent Telemetry Log</h2>
+      <ul id="telemetry-log" class="log-list">
+        {% if recent_interactions %}
+          {% for item in recent_interactions %}
+            {% set logged_units = item.actions if item.actions is defined else ([item.action] if item.action is defined else []) %}
+            <li>
+              <strong>{{ item.incident_id }}</strong> → {{ logged_units | join(" + ") }}
+              ({{ item.decision_seconds }}s, {{ "Match" if item.matched_recommendation else "Mismatch" }})
+            </li>
+          {% endfor %}
+        {% else %}
+          <li class="empty">Select one or more units on an incident and click Dispatch Selected.</li>
+        {% endif %}
+      </ul>
+    </aside>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      let lastActionTime = performance.now();
+
+      function formatUnits(item) {
+        if (Array.isArray(item.actions) && item.actions.length > 0) {
+          return item.actions.join(" + ");
+        }
+        if (typeof item.action === "string" && item.action.trim() !== "") {
+          return item.action;
+        }
+        return "None";
+      }
+
+      function applyAdaptation(data) {
+        const { adaptation, recent_interactions } = data;
+        const body = document.body;
+
+        body.className = `mode-${adaptation.mode} theme-${adaptation.theme}`;
+        body.style.setProperty("--font-scale", adaptation.font_scale);
+
+        document.getElementById("rationale-text").textContent = adaptation.rationale;
+        document.getElementById("metrics-pill").textContent =
+          `Mode: ${adaptation.mode} | CLI: ${adaptation.cognitive_load_index} | Mismatch: ${Math.round(adaptation.mismatch_rate * 100)}%`;
+
+        const badgesEl = document.getElementById("ranked-badges");
+        badgesEl.innerHTML = "";
+        adaptation.ranked_actions.forEach((act, idx) => {
+          const span = document.createElement("span");
+          span.className = "badge";
+          span.textContent = `${idx + 1}. ${act}`;
+          badgesEl.appendChild(span);
+        });
+
+        const logEl = document.getElementById("telemetry-log");
+        logEl.innerHTML = "";
+        if (!recent_interactions || recent_interactions.length === 0) {
+          const li = document.createElement("li");
+          li.className = "empty";
+          li.textContent = "Select one or more units on an incident and click Dispatch Selected.";
+          logEl.appendChild(li);
+        } else {
+          recent_interactions.forEach((item) => {
+            const li = document.createElement("li");
+            const status = item.matched_recommendation ? "Match" : "Mismatch";
+            const units = formatUnits(item);
+            li.innerHTML = `<strong>${item.incident_id}</strong> → ${units} (${item.decision_seconds}s, ${status})`;
+            logEl.appendChild(li);
+          });
+        }
+      }
+
+      document.addEventListener("click", async (event) => {
+        const toggleBtn = event.target.closest(".unit-toggle");
+        if (toggleBtn) {
+          const active = toggleBtn.classList.toggle("selected");
+          toggleBtn.setAttribute("aria-pressed", active ? "true" : "false");
+          return;
+        }
+
+        const commitBtn = event.target.closest(".commit-btn");
+        if (commitBtn) {
+          const incidentId = commitBtn.dataset.incidentId;
+          const card = commitBtn.closest(".card");
+          const selectedButtons = Array.from(card.querySelectorAll(".unit-toggle.selected"));
+          const selectedActions = selectedButtons.map((b) => b.dataset.action);
+
+          if (selectedActions.length === 0) {
+            alert("Select at least one unit or protocol before dispatching.");
+            return;
+          }
+
+          const now = performance.now();
+          const decisionSeconds = (now - lastActionTime) / 1000.0;
+          lastActionTime = now;
+
+          const response = await fetch("/api/interact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              incident_id: incidentId,
+              actions: selectedActions,
+              decision_seconds: decisionSeconds,
+            }),
+          });
+
+          if (response.ok) {
+            selectedButtons.forEach((b) => {
+              b.classList.remove("selected");
+              b.setAttribute("aria-pressed", "false");
+            });
+            const data = await response.json();
+            applyAdaptation(data);
+          }
+          return;
+        }
+
+        const resetBtn = event.target.closest("#reset-btn");
+        if (resetBtn) {
+          const response = await fetch("/api/reset", { method: "POST" });
+          if (response.ok) {
+            document.querySelectorAll(".unit-toggle.selected").forEach((b) => {
+              b.classList.remove("selected");
+              b.setAttribute("aria-pressed", "false");
+            });
+            const data = await response.json();
+            lastActionTime = performance.now();
+            applyAdaptation(data);
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
